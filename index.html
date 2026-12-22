@@ -1,1 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f0f1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>Lista de Compras</title>
+  <style>
+    body {
+      background: #0f0f1a;
+      color: white;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      margin: 0;
+    }
+    h1 { font-size: 24px; margin-bottom: 5px; }
+    .subtitulo { color: #aaa; margin-bottom: 20px; }
+    .caixa {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    input {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #1e1e2f;
+      color: white;
+      font-size: 16px;
+    }
+    button {
+      background: #6c5ce7;
+      color: white;
+      border: none;
+      width: 50px;
+      border-radius: 10px;
+      font-size: 24px;
+      cursor: pointer;
+    }
+    .item {
+      background: #1e1e2f;
+      padding: 14px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .comprado {
+      opacity: 0.6;
+      text-decoration: line-through;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🛒 Lista de Compras</h1>
+  <p class="subtitulo" id="texto">Nenhum item</p>
+
+  <div class="caixa">
+    <input type="text" id="produto" placeholder="Digite o produto">
+    <button type="button" onclick="adicionar()">+</button>
+  </div>
+
+  <div id="lista"></div>
+
+  <script>
+    let lista = JSON.parse(localStorage.getItem('lista')) || [];
+
+    function adicionar() {
+      const input = document.getElementById('produto');
+      const nome = input.value.trim();
+      if (!nome) return alert('Digite algo');
+
+      lista.unshift({ id: Date.now(), nome, feito: false });
+      input.value = '';
+      salvar();
+    }
+
+    function marcar(id) {
+      lista = lista.map(item =>
+        item.id === id ? { ...item, feito: !item.feito } : item
+      );
+      salvar();
+    }
+
+    function salvar() {
+      localStorage.setItem('lista', JSON.stringify(lista));
+      mostrar();
+    }
+
+    function escaparHtml(texto) {
+      const div = document.createElement('div');
+      div.textContent = texto;
+      return div.innerHTML;
+    }
+
+    function mostrar() {
+      const restantes = lista.filter(i => !i.feito).length;
+      const subtitulo = document.getElementById('texto');
+
+      if (lista.length === 0) {
+        subtitulo.innerText = 'Nenhum item';
+      } else if (restantes === 0) {
+        subtitulo.innerText = 'Tudo comprado';
+      } else {
+        subtitulo.innerText = `${restantes} item(s) restante(s)`;
+      }
+
+      document.getElementById('lista').innerHTML = lista.map(item => `
+        <div class="item ${item.feito ? 'comprado' : ''}" onclick="marcar(${item.id})">
+          <span>${escaparHtml(item.nome)}</span>
+          <span>${item.feito ? '✓' : '○'}</span>
+        </div>
+      `).join('');
+    }
+
+    mostrar();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js');
+      });
+    }
+  </script>
+</body>
+</html>
 
